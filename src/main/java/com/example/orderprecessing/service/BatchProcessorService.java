@@ -26,7 +26,7 @@ public class BatchProcessorService {
             repo.save(dbOrder);
 
             // simulate slow processing
-            try { Thread.sleep(5); } catch(Exception e){}
+            try { Thread.sleep(50); } catch(Exception e){}
         }
     }
 }

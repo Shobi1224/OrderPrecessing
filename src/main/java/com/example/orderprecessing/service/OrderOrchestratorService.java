@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
@@ -22,13 +23,15 @@ public class OrderOrchestratorService {
     private BatchProcessorService processor;
 
     @Autowired
+    private Semaphore dbSemaphore;
+
+    @Autowired
     private OrderRepository repo;
 
     @Autowired
     private BatchUtil util;
 
-//    AtomicInteger counter = new AtomicInteger();
-    int counter =0;
+    AtomicInteger counter = new AtomicInteger();
 
     public void processAll() throws Exception {
 
@@ -42,11 +45,25 @@ public class OrderOrchestratorService {
 
             futures.add(executor.submit(() -> {
 
-                processor.processBatch(batch);
+                try {
 
-                counter=counter+ batch.size();
+                    dbSemaphore.acquire();   //  take permit
 
-                System.out.println("Processed = "+counter);
+                    processor.processBatch(batch);
+
+                    counter.addAndGet(batch.size());
+
+                    System.out.println(
+                            Thread.currentThread().getName() +
+                                    " Processed = " + counter.get()
+                    );
+
+                } catch(Exception e){
+                    e.printStackTrace();
+                }
+                finally {
+                    dbSemaphore.release();
+                }
             }));
         }
 
